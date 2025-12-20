@@ -6,6 +6,10 @@ namespace Config {
     constexpr char DEVICE_ID[]      = "kitchen_c3_01";
     constexpr char HA_DISC_ID[]     = "kitchen_c3";
     constexpr char MQTT_TOPIC_BASE[]= "sensors/kitchen_c3";
+
+    constexpr char MANUFACTURER[]   = "MyHome DIY";
+    constexpr char MODEL[]          = "ESP32-C3 v1";
+    constexpr char SW_VERSION[]     = "1.0.0";
     
     // --- Мережа (Static IP) ---
     // Це економить ~1.5 сек заряду батареї!

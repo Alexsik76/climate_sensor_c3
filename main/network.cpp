@@ -96,15 +96,27 @@ void NetworkManager::sendDiscovery() {
     // Temperature Config
     snprintf(topic, sizeof(topic), "homeassistant/sensor/%s_t/config", Config::HA_DISC_ID);
     snprintf(payload, sizeof(payload), 
-        "{\"name\":\"Temperature\",\"state_topic\":\"%s/temp\",\"unit_of_measurement\":\"°C\",\"device_class\":\"temperature\",\"unique_id\":\"%s_temp\",\"device\":{\"identifiers\":[\"%s\"],\"name\":\"%s\",\"model\":\"Voronoi C3 IDF\",\"manufacturer\":\"HomeLab\"}}",
-        Config::MQTT_TOPIC_BASE, Config::HA_DISC_ID, Config::DEVICE_ID, Config::DEVICE_NAME);
+        "{\"name\":\"Temperature\",\"state_topic\":\"%s/temp\",\"unit_of_measurement\":\"°C\",\"device_class\":\"temperature\",\"unique_id\":\"%s_temp\",\"device\":{\"identifiers\":[\"%s\"],\"name\":\"%s\",\"model\":\"%s\",\"manufacturer\":\"%s\"}}",
+        Config::MQTT_TOPIC_BASE, 
+        Config::HA_DISC_ID, 
+        Config::DEVICE_ID, 
+        Config::DEVICE_NAME,
+        Config::MODEL,
+        Config::MANUFACTURER
+    );
     esp_mqtt_client_publish(mqtt_client, topic, payload, 0, 1, 1);
 
     // Humidity Config
     snprintf(topic, sizeof(topic), "homeassistant/sensor/%s_h/config", Config::HA_DISC_ID);
     snprintf(payload, sizeof(payload), 
-        "{\"name\":\"Humidity\",\"state_topic\":\"%s/humid\",\"unit_of_measurement\":\"%%\",\"device_class\":\"humidity\",\"unique_id\":\"%s_hum\",\"device\":{\"identifiers\":[\"%s\"],\"name\":\"%s\",\"model\":\"Voronoi C3 IDF\",\"manufacturer\":\"HomeLab\"}}",
-        Config::MQTT_TOPIC_BASE, Config::HA_DISC_ID, Config::DEVICE_ID, Config::DEVICE_NAME);
+        "{\"name\":\"Humidity\",\"state_topic\":\"%s/humid\",\"unit_of_measurement\":\"%%\",\"device_class\":\"humidity\",\"unique_id\":\"%s_hum\",\"device\":{\"identifiers\":[\"%s\"],\"name\":\"%s\",\"model\":\"%s\",\"manufacturer\":\"%s\"}}",
+        Config::MQTT_TOPIC_BASE, 
+        Config::HA_DISC_ID, 
+        Config::DEVICE_ID, 
+        Config::DEVICE_NAME,
+        Config::MODEL,
+        Config::MANUFACTURER
+    );
     esp_mqtt_client_publish(mqtt_client, topic, payload, 0, 1, 1);
 }
 
