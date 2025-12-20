@@ -1,0 +1,26 @@
+# Головне сміття (результат компіляції)
+build/
+
+# Якщо колись будуть завантажуватись компоненти
+managed_components/
+dependencies.lock
+
+# Тимчасові файли налаштувань та бекапи
+sdkconfig.old
+sdkconfig.ci
+
+# Системні файли OS
+.DS_Store
+Thumbs.db
+
+# Логи та дамп помилок
+*.log
+coredump.dat
+
+# VS Code (можна залишити налаштування, але кеш краще прибрати)
+.vscode/.browse.c_cpp.db*
+.vscode/c_cpp_properties.json
+.vscode/launch.json
+.vscode/tasks.json
+# Якщо хочете зберегти налаштування редактора для себе - видаліть рядки вище, що стосуються .vscode
+/main/secrets.h
