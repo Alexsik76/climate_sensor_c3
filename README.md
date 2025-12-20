@@ -1,69 +1,68 @@
-| Supported Targets | ESP32 | ESP32-C2 | ESP32-C3 | ESP32-C5 | ESP32-C6 | ESP32-C61 | ESP32-H2 | ESP32-H21 | ESP32-P4 | ESP32-S2 | ESP32-S3 |
-| ----------------- | ----- | -------- | -------- | -------- | -------- | --------- | -------- | --------- | -------- | -------- | -------- |
+# ESP32-C3 Low-Power Climate Sensor
 
-# Blink Example
+A highly optimized, low-power temperature and humidity sensor node built with ESP-IDF (C++). Designed for battery operation with deep sleep support and native Home Assistant integration via MQTT Discovery.
 
-(See the README.md file in the upper level 'examples' directory for more information about examples.)
+## 🚀 Key Features
 
-This example demonstrates how to blink a LED by using the GPIO driver or using the [led_strip](https://components.espressif.com/component/espressif/led_strip) library if the LED is addressable e.g. [WS2812](https://cdn-shop.adafruit.com/datasheets/WS2812B.pdf). The `led_strip` library is installed via [component manager](main/idf_component.yml).
+Low Power Consumption: Utilizes ESP32 Deep Sleep (default: 10 min intervals).
 
-## How to Use Example
+Fast Connection: Uses Static IP to significantly reduce Wi-Fi connection time (saving battery).
 
-Before project configuration and build, be sure to set the correct chip target using `idf.py set-target <chip_name>`.
+Home Assistant Ready: Automatic discovery via MQTT (no YAML configuration needed in HA).
 
-### Hardware Required
+Lightweight: Direct JSON payload construction without heavy libraries.
 
-* A development board with normal LED or addressable LED on-board (e.g., ESP32-S3-DevKitC, ESP32-C6-DevKitC etc.)
-* A USB cable for Power supply and programming
+## 🛠 Hardware
 
-See [Development Boards](https://www.espressif.com/en/products/devkits) for more information about it.
+Microcontroller: ESP32-C3 (e.g., SuperMini, DevKit).
 
-### Configure the Project
+Sensor: I2C Temperature & Humidity Sensor (configured on pins SDA:5, SCL:4).
 
-Open the project configuration menu (`idf.py menuconfig`).
+Power: Li-ion battery / LiFePO4.
 
-In the `Example Configuration` menu:
+## ⚙️ Configuration
 
-* Select the LED type in the `Blink LED type` option.
-  * Use `GPIO` for regular LED
-  * Use `LED strip` for addressable LED
-* If the LED type is `LED strip`, select the backend peripheral
-  * `RMT` is only available for ESP targets with RMT peripheral supported
-  * `SPI` is available for all ESP targets
-* Set the GPIO number used for the signal in the `Blink GPIO number` option.
-* Set the blinking period in the `Blink period in ms` option.
+The project uses a config.h file for network and device settings.
 
-### Build and Flash
+Create a config.h file in the main directory.
 
-Run `idf.py -p PORT flash monitor` to build, flash and monitor the project.
+Define your settings:
 
-(To exit the serial monitor, type ``Ctrl-]``.)
+``` c++
+namespace Config {
+    // Device Info
+    constexpr char DEVICE_NAME[]    = "Kitchen Sensor";
+    constexpr char MQTT_TOPIC_BASE[]= "sensors/kitchen";
 
-See the [Getting Started Guide](https://docs.espressif.com/projects/esp-idf/en/latest/get-started/index.html) for full steps to configure and use ESP-IDF to build projects.
-
-## Example Output
-
-As you run the example, you will see the LED blinking, according to the previously defined period. For the addressable LED, you can also change the LED color by setting the `led_strip_set_pixel(led_strip, 0, 16, 16, 16);` (LED Strip, Pixel Number, Red, Green, Blue) with values from 0 to 255 in the [source file](main/blink_example_main.c).
-
-```text
-I (315) example: Example configured to blink addressable LED!
-I (325) example: Turning the LED OFF!
-I (1325) example: Turning the LED ON!
-I (2325) example: Turning the LED OFF!
-I (3325) example: Turning the LED ON!
-I (4325) example: Turning the LED OFF!
-I (5325) example: Turning the LED ON!
-I (6325) example: Turning the LED OFF!
-I (7325) example: Turning the LED ON!
-I (8325) example: Turning the LED OFF!
+    // Network (Static IP is recommended for battery life)
+    constexpr char WIFI_SSID[]      = "YOUR_WIFI_SSID";
+    constexpr char WIFI_PASS[]      = "YOUR_WIFI_PASSWORD";
+    constexpr char WIFI_IP[]        = "192.168.1.50";
+    
+    // MQTT
+    constexpr char MQTT_BROKER_URI[]= "mqtt://192.168.1.10:1883";
+    
+    // Settings
+    constexpr int SLEEP_MINUTES     = 10;
+}
 ```
 
-Note: The color order could be different according to the LED model.
+## 🔨 Build & Flash
 
-The pixel number indicates the pixel position in the LED strip. For a single LED, use 0.
+This project uses the Espressif IoT Development Framework (ESP-IDF).
 
-## Troubleshooting
+``` bash
+# Build the project
+idf.py build
 
-* If the LED isn't blinking, check the GPIO or the LED type selection in the `Example Configuration` menu.
+# Flash to the device (replace /dev/ttyUSB0 with your port)
+idf.py -p /dev/ttyUSB0 flash monitor
+```
 
-For any technical queries, please open an [issue](https://github.com/espressif/esp-idf/issues) on GitHub. We will get back to you soon.
+## 📊 Home Assistant Integration
+
+Once the device connects to MQTT, two entities will be automatically created in Home Assistant:
+
+sensor.kitchen_c3_temperature
+
+sensor.kitchen_c3_humidity
