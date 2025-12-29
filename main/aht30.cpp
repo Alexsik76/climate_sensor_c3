@@ -12,8 +12,22 @@ esp_err_t AHT30Sensor::init() {
         .scl_pullup_en = GPIO_PULLUP_ENABLE,
         .master = { .clk_speed = 100000 }
     };
-    i2c_param_config(i2c_port, &conf);
-    return i2c_driver_install(i2c_port, conf.mode, 0, 0, 0);
+    
+    esp_err_t err = i2c_param_config(i2c_port, &conf);
+    if (err != ESP_OK) return err;
+    
+    err = i2c_driver_install(i2c_port, conf.mode, 0, 0, 0);
+    if (err != ESP_OK) return err;
+    
+    vTaskDelay(pdMS_TO_TICKS(Config::AHT30_INIT_DELAY_MS));
+    
+    // Калібрація згідно даташиту AHT30
+    uint8_t cal_cmd[] = {0xBE, 0x08, 0x00};
+    err = i2c_master_write_to_device(i2c_port, addr, cal_cmd, sizeof(cal_cmd), pdMS_TO_TICKS(100));
+    if (err != ESP_OK) return err;
+    
+    vTaskDelay(pdMS_TO_TICKS(Config::AHT30_CAL_DELAY_MS));
+    return ESP_OK;
 }
 
 esp_err_t AHT30Sensor::read(float &temperature, float &humidity) {
@@ -24,7 +38,7 @@ esp_err_t AHT30Sensor::read(float &temperature, float &humidity) {
     esp_err_t err = i2c_master_write_to_device(i2c_port, addr, cmd, sizeof(cmd), pdMS_TO_TICKS(100));
     if (err != ESP_OK) return err;
 
-    vTaskDelay(pdMS_TO_TICKS(80)); // Чекаємо вимірювання
+    vTaskDelay(pdMS_TO_TICKS(Config::AHT30_MEASURE_DELAY_MS)); // Чекаємо вимірювання
 
     // Читаємо результат
     err = i2c_master_read_from_device(i2c_port, addr, data, sizeof(data), pdMS_TO_TICKS(100));

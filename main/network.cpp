@@ -13,12 +13,17 @@ void NetworkManager::wifi_event_handler(void* arg, esp_event_base_t event_base, 
     NetworkManager* self = (NetworkManager*)arg; // Отримуємо вказівник на наш клас
 
     if (event_base == WIFI_EVENT && event_id == WIFI_EVENT_STA_START) {
-        esp_wifi_set_max_tx_power(78);
+        esp_wifi_set_max_tx_power(Config::WIFI_TX_POWER);
         esp_wifi_connect();
     } 
     else if (event_base == WIFI_EVENT && event_id == WIFI_EVENT_STA_DISCONNECTED) {
-        ESP_LOGW(TAG, "WiFi Disconnected. Retrying...");
-        esp_wifi_connect();
+        if (self->wifi_retry_count < Config::WIFI_MAX_RETRY) {
+            self->wifi_retry_count++;
+            ESP_LOGW(TAG, "WiFi Disconnected. Retry %d/%d", self->wifi_retry_count, Config::WIFI_MAX_RETRY);
+            esp_wifi_connect();
+        } else {
+            ESP_LOGE(TAG, "WiFi failed after %d attempts", Config::WIFI_MAX_RETRY);
+        }
     } 
     else if (event_base == IP_EVENT && event_id == IP_EVENT_STA_GOT_IP) {
         ESP_LOGI(TAG, "WiFi Connected! IP acquired.");
@@ -68,7 +73,7 @@ void NetworkManager::initWiFi() {
 }
 
 bool NetworkManager::initMQTT() {
-    EventBits_t wifi_bits = xEventGroupWaitBits(wifi_event_group, WIFI_CONNECTED_BIT, pdFALSE, pdFALSE, pdMS_TO_TICKS(5000));
+    EventBits_t wifi_bits = xEventGroupWaitBits(wifi_event_group, WIFI_CONNECTED_BIT, pdFALSE, pdFALSE, pdMS_TO_TICKS(Config::WIFI_CONNECT_TIMEOUT_MS));
     if (!(wifi_bits & WIFI_CONNECTED_BIT)) {
         ESP_LOGE(TAG, "Cannot start MQTT: No WiFi!");
         return false;
@@ -85,7 +90,7 @@ bool NetworkManager::initMQTT() {
     if (esp_mqtt_client_start(mqtt_client) != ESP_OK) return false;
     
     // Чекаємо на MQTT з'єднання
-    EventBits_t bits = xEventGroupWaitBits(wifi_event_group, MQTT_CONNECTED_BIT, pdFALSE, pdFALSE, pdMS_TO_TICKS(5000));
+    EventBits_t bits = xEventGroupWaitBits(wifi_event_group, MQTT_CONNECTED_BIT, pdFALSE, pdFALSE, pdMS_TO_TICKS(Config::MQTT_CONNECT_TIMEOUT_MS));
     return (bits & MQTT_CONNECTED_BIT);
 }
 
@@ -104,7 +109,8 @@ void NetworkManager::sendDiscovery() {
         Config::MODEL,
         Config::MANUFACTURER
     );
-    esp_mqtt_client_publish(mqtt_client, topic, payload, 0, 1, 1);
+    int msg_id = esp_mqtt_client_publish(mqtt_client, topic, payload, 0, 1, 1);
+    if (msg_id < 0) ESP_LOGE(TAG, "Failed to publish temperature discovery");
 
     // Humidity Config
     snprintf(topic, sizeof(topic), "homeassistant/sensor/%s_h/config", Config::HA_DISC_ID);
@@ -126,19 +132,50 @@ void NetworkManager::sendData(float temp, float hum) {
 
     snprintf(val, sizeof(val), "%.2f", temp);
     snprintf(topic, sizeof(topic), "%s/temp", Config::MQTT_TOPIC_BASE);
-    esp_mqtt_client_publish(mqtt_client, topic, val, 0, 1, 1);
+    if (esp_mqtt_client_publish(mqtt_client, topic, val, 0, 1, 1) < 0) {
+        ESP_LOGE(TAG, "Failed to publish temperature");
+    }
 
     snprintf(val, sizeof(val), "%.2f", hum);
     snprintf(topic, sizeof(topic), "%s/humid", Config::MQTT_TOPIC_BASE);
-    esp_mqtt_client_publish(mqtt_client, topic, val, 0, 1, 1);
+    if (esp_mqtt_client_publish(mqtt_client, topic, val, 0, 1, 1) < 0) {
+        ESP_LOGE(TAG, "Failed to publish humidity");
+    }
 
     snprintf(topic, sizeof(topic), "%s/status", Config::MQTT_TOPIC_BASE);
     esp_mqtt_client_publish(mqtt_client, topic, "online", 0, 1, 1);
     
-    vTaskDelay(pdMS_TO_TICKS(500)); // Даємо час на відправку
+    vTaskDelay(pdMS_TO_TICKS(Config::MQTT_PUBLISH_DELAY_MS)); // Даємо час на відправку
+}
+
+void NetworkManager::sendMetrics(uint64_t active_time_ms, float chip_temp) {
+    char topic[64], value[32];
+    
+    // Час активності (для діагностики)
+    snprintf(topic, sizeof(topic), "%s/metrics/active_time", Config::MQTT_TOPIC_BASE);
+    snprintf(value, sizeof(value), "%llu", active_time_ms);
+    esp_mqtt_client_publish(mqtt_client, topic, value, 0, 0, 0);
+    
+    // Температура чіпа
+    snprintf(topic, sizeof(topic), "%s/metrics/chip_temp", Config::MQTT_TOPIC_BASE);
+    snprintf(value, sizeof(value), "%.1f", chip_temp);
+    esp_mqtt_client_publish(mqtt_client, topic, value, 0, 0, 0);
 }
 
 void NetworkManager::stop() {
-    if(mqtt_client) esp_mqtt_client_stop(mqtt_client);
+    // Cleanup MQTT
+    if(mqtt_client) {
+        esp_mqtt_client_stop(mqtt_client);
+        esp_mqtt_client_destroy(mqtt_client);
+        mqtt_client = nullptr;
+    }
+    
+    // Cleanup WiFi
     esp_wifi_stop();
+    
+    // Cleanup EventGroup (FIX MEMORY LEAK)
+    if(wifi_event_group) {
+        vEventGroupDelete(wifi_event_group);
+        wifi_event_group = nullptr;
+    }
 }

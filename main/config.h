@@ -23,4 +23,19 @@ namespace Config {
     constexpr int SLEEP_MINUTES     = 10;
     constexpr int I2C_SDA           = 5;
     constexpr int I2C_SCL           = 6;
+    
+    // --- Network Timeouts ---
+    constexpr int WIFI_CONNECT_TIMEOUT_MS = 5000;
+    constexpr int MQTT_CONNECT_TIMEOUT_MS = 5000;
+    constexpr int MQTT_PUBLISH_DELAY_MS   = 500;
+    constexpr int WIFI_TX_POWER           = 78;  // Max: 84 (20.5dBm)
+    constexpr uint8_t WIFI_MAX_RETRY      = 5;
+    
+    // --- Sensor Timing ---
+    constexpr int AHT30_MEASURE_DELAY_MS  = 80;  // Per AHT30 datasheet
+    constexpr int AHT30_INIT_DELAY_MS     = 40;
+    constexpr int AHT30_CAL_DELAY_MS      = 10;
+    
+    // --- Discovery ---
+    constexpr int DISCOVERY_INTERVAL_WAKEUPS = 144;  // Every 24h (144 * 10min)
 }
