@@ -2,10 +2,10 @@
 
 namespace Config {
     // --- Ідентифікація ---
-    constexpr char DEVICE_NAME[]    = "Livingroom Climate Sensor";  
-    constexpr char DEVICE_ID[]      = "livingroom_c3_01";
-    constexpr char HA_DISC_ID[]     = "livingroom_c3";
-    constexpr char MQTT_TOPIC_BASE[]= "sensors/livingroom_c3";
+    constexpr char DEVICE_NAME[]    = "Bedroom Climate Sensor";  
+    constexpr char DEVICE_ID[]      = "Bedroom_c3_01";
+    constexpr char HA_DISC_ID[]     = "bedroom_c3";
+    constexpr char MQTT_TOPIC_BASE[]= "sensors/bedroom_c3";
 
     constexpr char MANUFACTURER[]   = "MyHome DIY";
     constexpr char MODEL[]          = "ESP32-C3 v1";
@@ -13,11 +13,11 @@ namespace Config {
     
     // --- Мережа (Static IP) ---
     // Це економить ~1.5 сек заряду батареї!
-    constexpr char WIFI_IP[]        = "10.10.30.81";
+    constexpr char WIFI_IP[]        = "10.10.30.82";
     constexpr char WIFI_GATEWAY[]   = "10.10.30.1";
     constexpr char WIFI_NETMASK[]   = "255.255.255.0";
     
-    constexpr char MQTT_BROKER_URI[]= "mqtt://10.10.1.10:1883";
+    constexpr char MQTT_BROKER_URI[]= "mqtt://ha.lan:1883";
 
     // --- Режим роботи ---
     constexpr int SLEEP_MINUTES     = 10;

@@ -18,7 +18,12 @@ RTC_DATA_ATTR static uint16_t wake_count = 0;
 
 // Функція отримання температури чіпа ESP32-C3
 float getChipTemperature() {
-    temperature_sensor_config_t temp_sensor = TEMPERATURE_SENSOR_CONFIG_DEFAULT(10, 50);
+    temperature_sensor_config_t temp_sensor = {
+        .range_min = 10,
+        .range_max = 50,
+        .clk_src = TEMPERATURE_SENSOR_CLK_SRC_DEFAULT,
+        .flags = {},
+    };
     temperature_sensor_handle_t temp_handle = NULL;
     
     if (temperature_sensor_install(&temp_sensor, &temp_handle) != ESP_OK) return -999.0;
