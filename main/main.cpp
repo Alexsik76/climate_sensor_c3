@@ -41,6 +41,9 @@ float getChipTemperature() {
 
 extern "C" void app_main(void) {
     uint64_t start_time = esp_timer_get_time();
+
+    // Give time for USB Serial/JTAG to connect
+    // vTaskDelay(pdMS_TO_TICKS(5000));
     
     // 1. Ініціалізація NVS (потрібно для Wi-Fi)
     esp_err_t ret = nvs_flash_init();
@@ -58,6 +61,7 @@ extern "C" void app_main(void) {
     esp_err_t init_status = sensor.init();
     if (init_status != ESP_OK) {
         ESP_LOGE(TAG, "Sensor init failed: 0x%x. Going to sleep...", init_status);
+        // vTaskDelay(pdMS_TO_TICKS(5000));
         esp_deep_sleep(Config::SLEEP_MINUTES * 60 * 1000000ULL);
     }
     

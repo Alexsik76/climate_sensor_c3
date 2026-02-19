@@ -16,13 +16,14 @@ namespace Config {
     constexpr char WIFI_IP[]        = "10.10.30.82";
     constexpr char WIFI_GATEWAY[]   = "10.10.30.1";
     constexpr char WIFI_NETMASK[]   = "255.255.255.0";
+    constexpr char WIFI_DNS[]       = "10.10.1.1";
     
     constexpr char MQTT_BROKER_URI[]= "mqtt://ha.lan:1883";
 
     // --- Режим роботи ---
     constexpr int SLEEP_MINUTES     = 10;
     constexpr int I2C_SDA           = 5;
-    constexpr int I2C_SCL           = 6;
+    constexpr int I2C_SCL           = 4;
     
     // --- Network Timeouts ---
     constexpr int WIFI_CONNECT_TIMEOUT_MS = 5000;

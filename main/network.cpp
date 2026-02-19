@@ -55,6 +55,12 @@ void NetworkManager::initWiFi() {
     esp_netif_str_to_ip4(Config::WIFI_NETMASK, &ip_info.netmask);
     esp_netif_set_ip_info(netif, &ip_info);
 
+    // DNS Setup (Required for Static IP to resolve hostnames like ha.lan)
+    esp_netif_dns_info_t dns_info = {};
+    esp_netif_str_to_ip4(Config::WIFI_DNS, &dns_info.ip.u_addr.ip4);
+    dns_info.ip.type = ESP_IPADDR_TYPE_V4;
+    ESP_ERROR_CHECK(esp_netif_set_dns_info(netif, ESP_NETIF_DNS_MAIN, &dns_info));
+
     wifi_init_config_t cfg = WIFI_INIT_CONFIG_DEFAULT();
     ESP_ERROR_CHECK(esp_wifi_init(&cfg));
 
