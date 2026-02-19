@@ -24,5 +24,6 @@ public:
     void sendDiscovery();
     void sendData(float temp, float hum);
     void sendMetrics(uint64_t active_time_ms, float chip_temp);
+    void sendLog(const char* level, const char* message);
     void stop();
 };

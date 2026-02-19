@@ -10,7 +10,8 @@ esp_err_t AHT30Sensor::init() {
         .scl_io_num = Config::I2C_SCL,
         .sda_pullup_en = GPIO_PULLUP_ENABLE,
         .scl_pullup_en = GPIO_PULLUP_ENABLE,
-        .master = { .clk_speed = 100000 }
+        .master = { .clk_speed = 100000 },
+        .clk_flags = 0
     };
     
     esp_err_t err = i2c_param_config(i2c_port, &conf);

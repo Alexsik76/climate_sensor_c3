@@ -101,14 +101,15 @@ bool NetworkManager::initMQTT() {
 }
 
 void NetworkManager::sendDiscovery() {
-    char payload[512];
+    char payload[768];
     char topic[128];
 
     // Temperature Config
     snprintf(topic, sizeof(topic), "homeassistant/sensor/%s_t/config", Config::HA_DISC_ID);
     snprintf(payload, sizeof(payload), 
-        "{\"name\":\"Temperature\",\"state_topic\":\"%s/temp\",\"unit_of_measurement\":\"°C\",\"device_class\":\"temperature\",\"unique_id\":\"%s_temp\",\"device\":{\"identifiers\":[\"%s\"],\"name\":\"%s\",\"model\":\"%s\",\"manufacturer\":\"%s\"}}",
+        "{\"name\":\"Temperature\",\"state_topic\":\"%s/temp\",\"unit_of_measurement\":\"°C\",\"device_class\":\"temperature\",\"expire_after\":%d,\"unique_id\":\"%s_temp\",\"device\":{\"identifiers\":[\"%s\"],\"name\":\"%s\",\"model\":\"%s\",\"manufacturer\":\"%s\"}}",
         Config::MQTT_TOPIC_BASE, 
+        Config::SLEEP_MINUTES * 60 * 3,
         Config::HA_DISC_ID, 
         Config::DEVICE_ID, 
         Config::DEVICE_NAME,
@@ -121,8 +122,9 @@ void NetworkManager::sendDiscovery() {
     // Humidity Config
     snprintf(topic, sizeof(topic), "homeassistant/sensor/%s_h/config", Config::HA_DISC_ID);
     snprintf(payload, sizeof(payload), 
-        "{\"name\":\"Humidity\",\"state_topic\":\"%s/humid\",\"unit_of_measurement\":\"%%\",\"device_class\":\"humidity\",\"unique_id\":\"%s_hum\",\"device\":{\"identifiers\":[\"%s\"],\"name\":\"%s\",\"model\":\"%s\",\"manufacturer\":\"%s\"}}",
+        "{\"name\":\"Humidity\",\"state_topic\":\"%s/humid\",\"unit_of_measurement\":\"%%\",\"device_class\":\"humidity\",\"expire_after\":%d,\"unique_id\":\"%s_hum\",\"device\":{\"identifiers\":[\"%s\"],\"name\":\"%s\",\"model\":\"%s\",\"manufacturer\":\"%s\"}}",
         Config::MQTT_TOPIC_BASE, 
+        Config::SLEEP_MINUTES * 60 * 3,
         Config::HA_DISC_ID, 
         Config::DEVICE_ID, 
         Config::DEVICE_NAME,
@@ -150,8 +152,6 @@ void NetworkManager::sendData(float temp, float hum) {
 
     snprintf(topic, sizeof(topic), "%s/status", Config::MQTT_TOPIC_BASE);
     esp_mqtt_client_publish(mqtt_client, topic, "online", 0, 1, 1);
-    
-    vTaskDelay(pdMS_TO_TICKS(Config::MQTT_PUBLISH_DELAY_MS)); // Даємо час на відправку
 }
 
 void NetworkManager::sendMetrics(uint64_t active_time_ms, float chip_temp) {
@@ -160,12 +160,24 @@ void NetworkManager::sendMetrics(uint64_t active_time_ms, float chip_temp) {
     // Час активності (для діагностики)
     snprintf(topic, sizeof(topic), "%s/metrics/active_time", Config::MQTT_TOPIC_BASE);
     snprintf(value, sizeof(value), "%llu", active_time_ms);
-    esp_mqtt_client_publish(mqtt_client, topic, value, 0, 0, 0);
+    esp_mqtt_client_publish(mqtt_client, topic, value, 0, 1, 1);
     
     // Температура чіпа
     snprintf(topic, sizeof(topic), "%s/metrics/chip_temp", Config::MQTT_TOPIC_BASE);
     snprintf(value, sizeof(value), "%.1f", chip_temp);
-    esp_mqtt_client_publish(mqtt_client, topic, value, 0, 0, 0);
+    esp_mqtt_client_publish(mqtt_client, topic, value, 0, 1, 1);
+}
+
+void NetworkManager::sendLog(const char* level, const char* message) {
+    if (!mqtt_client) return;
+
+    char topic[128];
+    char payload[256];
+
+    snprintf(topic, sizeof(topic), "%s/log", Config::MQTT_TOPIC_BASE);
+    snprintf(payload, sizeof(payload), "{\"level\":\"%s\",\"msg\":\"%s\"}", level, message);
+
+    esp_mqtt_client_publish(mqtt_client, topic, payload, 0, 1, 0);
 }
 
 void NetworkManager::stop() {

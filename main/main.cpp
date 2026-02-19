@@ -34,6 +34,8 @@ float getChipTemperature() {
     
     float tsens_value;
     temperature_sensor_get_celsius(temp_handle, &tsens_value);
+
+    temperature_sensor_disable(temp_handle);
     temperature_sensor_uninstall(temp_handle);
     
     return tsens_value;
@@ -62,18 +64,18 @@ extern "C" void app_main(void) {
     if (init_status != ESP_OK) {
         ESP_LOGE(TAG, "Sensor init failed: 0x%x. Going to sleep...", init_status);
         // vTaskDelay(pdMS_TO_TICKS(5000));
-        esp_deep_sleep(Config::SLEEP_MINUTES * 60 * 1000000ULL);
+        // esp_deep_sleep(Config::SLEEP_MINUTES * 60 * 1000000ULL);
     }
     
-    float temp = 0, hum = 0;
-    esp_err_t sensor_status = sensor.read(temp, hum);
+    float temp = -999.0, hum = -999.0;
+    esp_err_t sensor_status = ESP_FAIL;
     
-    if (sensor_status == ESP_OK) {
-        ESP_LOGI(TAG, "Read Success: T=%.2f, H=%.2f", temp, hum);
-    } else {
-        ESP_LOGE(TAG, "Sensor read failed: 0x%x", sensor_status);
+    if (init_status == ESP_OK) {
+        sensor_status = sensor.read(temp, hum);
     }
-    sensor.stop(); 
+    sensor.stop();
+
+    ESP_LOGI(TAG, "Sensor read status code: 0x%x", sensor_status);
 
     // 3. Температура чіпа (для аналізу охолодження)
     float chip_temp = getChipTemperature();
@@ -82,29 +84,39 @@ extern "C" void app_main(void) {
     }
 
     // 4. Мережа (лише якщо є що відправляти)
-    if (sensor_status == ESP_OK) {
-        NetworkManager network;
-        network.initWiFi();
+    NetworkManager network;
+    network.initWiFi();
 
-        if (network.initMQTT()) {
-            // Discovery лише раз на добу (економія трафіку)
-            if (wake_count % Config::DISCOVERY_INTERVAL_WAKEUPS == 1) {
-                ESP_LOGI(TAG, "Sending discovery messages");
-                network.sendDiscovery();
-            }
-            
-            network.sendData(temp, hum);
-            
-            // Метрики для діагностики
-            uint64_t active_time = (esp_timer_get_time() - start_time) / 1000;
-            network.sendMetrics(active_time, chip_temp);
-            
-            ESP_LOGI(TAG, "Active time: %llums", active_time);
-        } else {
-            ESP_LOGE(TAG, "MQTT Connection Failed");
+    if (network.initMQTT()) {
+        // Discovery лише раз на добу (економія трафіку)
+        if (wake_count % Config::DISCOVERY_INTERVAL_WAKEUPS == 1) {
+            ESP_LOGI(TAG, "Sending discovery messages");
+            network.sendDiscovery();
         }
-        network.stop();
+        
+       if (init_status != ESP_OK) {
+            char err_buf[64];
+            snprintf(err_buf, sizeof(err_buf), "I2C Init Error: 0x%x", init_status);
+            network.sendLog("ERROR", err_buf);
+        } else if (sensor_status != ESP_OK) {
+            char err_buf[64];
+            snprintf(err_buf, sizeof(err_buf), "Sensor Read Error: 0x%x", sensor_status);
+            network.sendLog("ERROR", err_buf);
+        } else {
+            network.sendData(temp, hum);
+        }
+        
+        // Метрики для діагностики
+        uint64_t active_time = (esp_timer_get_time() - start_time) / 1000;
+        network.sendMetrics(active_time, chip_temp);
+        
+        ESP_LOGI(TAG, "Active time: %llums", active_time);
+        vTaskDelay(pdMS_TO_TICKS(Config::MQTT_PUBLISH_DELAY_MS));
+    } else {
+        ESP_LOGE(TAG, "MQTT Connection Failed");
+        vTaskDelay(pdMS_TO_TICKS(Config::MQTT_PUBLISH_DELAY_MS));
     }
+    network.stop();
 
     // 5. Сон
     ESP_LOGI(TAG, "Sleep for %d min", Config::SLEEP_MINUTES);
