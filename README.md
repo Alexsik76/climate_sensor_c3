@@ -47,6 +47,21 @@ namespace Config {
 }
 ```
 
+## Devices
+
+One source tree builds firmware for each physical sensor; the device is chosen at build time (see `main/config.h`):
+
+| `DEVICE` | Name | Static IP | MQTT topic |
+|---|---|---|---|
+| `LIVING_ROOM` | Living Room Climate Sensor | 10.10.30.82 | `sensors/living_room_c3` |
+| `OFFICE` | Office Climate Sensor | 10.10.30.83 | `sensors/office_c3` |
+
+``` bash
+idf.py -B build-office -DDEVICE=OFFICE -p /dev/ttyACM0 flash monitor
+```
+
+The board sleeps most of the time and its USB port disappears while it sleeps: hold BOOT, plug in USB (or press RESET), release BOOT, then flash. Press RESET after flashing.
+
 ## 🔨 Build & Flash
 
 This project uses the Espressif IoT Development Framework (ESP-IDF).
